@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name')->unique();
             $table->string('label')->nullable();
+            $table->string('category')->nullable();
             $table->timestamps();
         });
     }

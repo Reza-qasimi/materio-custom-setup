@@ -11,78 +11,113 @@ use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
-    public function index() {
-        return view('content.auth.login');
-    }
-
-    public function login(Request $request) {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
-
-        if(Auth::attempt($request->only('email','password'))) {
-            return redirect()->route('users.index');
+    public function index()
+    {
+        try {
+            return view('content.auth.login');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while loading the login page.']);
         }
-
-        return back()->withErrors(['email' => 'Invalid credentials'])->withInput();
     }
 
-    public function logout() {
-        Auth::logout();
-        return redirect()->route('login');
+    public function login(Request $request)
+    {
+        try {
+            $request->validate([
+                'email' => 'required|email',
+                'password' => 'required',
+            ]);
+
+            if (Auth::attempt($request->only('email', 'password'))) {
+                return redirect()->route('dashboard');
+            }
+
+            return back()->withErrors(['email' => 'Invalid credentials'])->withInput();
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred during login.']);
+        }
     }
 
-    // Password reset methods (basic example)
-    public function showResetForm() {
-        return view('auth.passwords.email');
+    public function logout()
+    {
+        try {
+            Auth::logout();
+            return redirect()->route('login');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while logging out.']);
+        }
     }
 
-    public function sendResetLink(Request $request) {
-        $request->validate(['email'=>'required|email']);
-        $user = User::where('email', $request->email)->first();
-        if (!$user) return back()->withErrors(['email'=>'Email not found']);
-
-        $token = Str::random(64);
-
-        DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $request->email],
-            ['token' => $token, 'created_at' => now()]
-        );
-
-        // Send email using Materio template (you can customize)
-        Mail::send('emails.reset', ['token'=>$token], function($message) use ($request){
-            $message->to($request->email);
-            $message->subject('Password Reset Link');
-        });
-
-        return back()->with('status', 'Reset link sent to email.');
+    public function showResetForm()
+    {
+        try {
+            return view('content.auth.forgot-password-form');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while loading the reset form.']);
+        }
     }
 
-    public function showNewPasswordForm($token) {
-        return view('auth.passwords.reset', ['token' => $token]);
+    public function sendResetLink(Request $request)
+    {
+        try {
+            $request->validate(['email' => 'required|email']);
+
+            $user = User::where('email', $request->email)->first();
+            if (!$user) return back()->withErrors(['email' => 'Email not found']);
+
+            $token = Str::random(64);
+
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $request->email],
+                ['token' => $token, 'created_at' => now()]
+            );
+
+            Mail::send('content.auth.password-email', ['token' => $token], function ($message) use ($request) {
+                $message->to($request->email);
+                $message->subject('Password Reset Link');
+            });
+
+            return back()->with('msg', 'Reset link sent to email.');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while sending the reset link.']);
+        }
     }
 
-    public function resetPassword(Request $request) {
-        $request->validate([
-            'email'=>'required|email',
-            'password'=>'required|confirmed|min:6',
-            'token'=>'required'
-        ]);
+    public function showNewPasswordForm($token)
+    {
+        try {
+            return view('content.auth.new-password-form', ['token' => $token]);
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while loading the new password form.']);
+        }
+    }
 
-        $row = DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->where('token', $request->token)
-            ->first();
+    public function resetPassword(Request $request)
+    {
+        try {
+            $request->validate([
+                'email' => 'required|email',
+                'password' => 'required|min:6',
+                'token' => 'required'
+            ]);
 
-        if(!$row) return back()->withErrors(['email'=>'Invalid token']);
+            $row = DB::table('password_reset_tokens')
+                ->where('email', $request->email)
+                ->where('token', $request->token)
+                ->first();
 
-        $user = User::where('email', $request->email)->first();
-        $user->password = $request->password; 
-        $user->save();
+            if (!$row) return back()->withErrors(['email' => 'Invalid token']);
 
-        DB::table('password_reset_tokens')->where('email',$request->email)->delete();
+            $user = User::where('email', $request->email)->first();
 
-        return redirect()->route('login')->with('status', 'Password updated successfully');
+            $user->password = bcrypt($request->password);
+            $user->save();
+
+            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+            return redirect()->route('login')->with('msg', 'Password updated successfully');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while resetting the password.']);
+        }
     }
 }

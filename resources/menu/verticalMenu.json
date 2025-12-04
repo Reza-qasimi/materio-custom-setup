@@ -2,27 +2,21 @@
   "menu": [
     {
       "url": "/",
-      "name": "Dashboards",
+      "name": "Dashboard",
       "icon": "menu-icon icon-base ri ri-home-smile-line",
-      "slug": "dashboard",
-      "badge": [
-        "danger",
-        "5"
-      ],
-      "submenu": [
-        {
-          "url": "/",
-          "name": "Analytics",
-          "slug": "dashboard-analytics"
-        }
-      ]
+      "slug": "dashboard"
     },
-
     {
       "url": "/users",
       "name": "Users",
-      "icon": "menu-icon icon-base ri ri-home-smile-line",
+      "icon": "menu-icon icon-base ri ri-group-line",
       "slug": "users"
+    },
+    {
+      "url": "/roles",
+      "name": "Roles",
+      "icon": "menu-icon icon-base ri ri-shield-keyhole-line",
+      "slug": "roles"
     }
   ]
 }

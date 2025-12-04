@@ -51,6 +51,10 @@
                 </div>
               </div>
 
+              @if (session('msg'))
+                <div class="alert alert-info">{{ session('msg') }}</div>
+              @endif
+
               @error('error')
                 <div class="alert alert-danger">{{ $message }}</div>
               @enderror
@@ -60,7 +64,7 @@
                   <input class="form-check-input" type="checkbox" id="remember-me" />
                   <label class="form-check-label" for="remember-me"> Remember Me </label>
                 </div>
-                <a href="#" class="float-end mb-1">
+                <a href="{{ route('password.request') }}" class="float-end mb-1">
                   <span>Forgot Password?</span>
                 </a>
               </div>

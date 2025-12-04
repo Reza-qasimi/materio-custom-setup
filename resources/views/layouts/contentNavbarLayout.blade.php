@@ -77,6 +77,8 @@ $container = ($container ?? 'container-xxl');
             <!-- / Layout page -->
         </div>
 
+        @include('layouts/sections/alerts/alerts')
+
         @if ($isMenu)
         <!-- Overlay -->
         <div class="layout-overlay layout-menu-toggle"></div>

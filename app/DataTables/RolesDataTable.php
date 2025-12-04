@@ -8,8 +8,6 @@ use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
 use Yajra\DataTables\Html\Button;
 use Yajra\DataTables\Html\Column;
-use Yajra\DataTables\Html\Editor\Editor;
-use Yajra\DataTables\Html\Editor\Fields;
 use Yajra\DataTables\Services\DataTable;
 
 class RolesDataTable extends DataTable
@@ -27,18 +25,25 @@ class RolesDataTable extends DataTable
             })
             ->addColumn('action', function ($model) {
                 return '
-            <a href="' . route('roles.edit', $model->id) . '" class="text-warning">
-                <i class="bx bx-edit"></i>
-            </a>
-            <span
-            class="text-danger delete-role-btn cursor-pointer"
-            data-role-id="' . $model->id . '" 
-            data-bs-toggle="modal" 
-            data-bs-target="#confirmDeleteModal">
-                <i class="bx bx-trash"></i>
-            </span>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="' . route('roles.edit', $model->id) . '" class="btn btn-sm btn-outline-warning" title="Edit">
+                    <i class="bi bi-pencil-square me-1"></i> Edit
+                </a>
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger delete-role-btn"
+                    data-role-id="' . $model->id . '"
+                    data-bs-toggle="modal"
+                    data-bs-target="#confirmDeleteModal"
+                    title="Delete"
+                >
+                    <i class="bi bi-trash me-1"></i> Delete
+                </button>
+            </div>
             ';
-            });
+            })
+            ->rawColumns(['action'])
+            ->setRowId('id');
     }
 
     /**
@@ -46,7 +51,7 @@ class RolesDataTable extends DataTable
      */
     public function query(Role $model): QueryBuilder
     {
-        return $model->newQuery();
+        return $model->newQuery()->with('permissions');
     }
 
     /**
@@ -55,17 +60,18 @@ class RolesDataTable extends DataTable
     public function html(): HtmlBuilder
     {
         return $this->builder()
-            ->setTableId('roles-table')
-            ->columns($this->getColumns())
-            ->minifiedAjax()
-            ->dom('Bfrtip')
-            ->orderBy(1)
-            // ->selectStyleSingle()
-            ->buttons([
-                Button::make('excel')->className('btn btn-sm btn-success'),
-                Button::make('csv')->className('btn btn-sm'),
-            ]);
-
+                    ->setTableId('roles-table')
+                    ->columns($this->getColumns())
+                    ->minifiedAjax()
+                    ->orderBy(1)
+                    ->buttons([
+                        Button::make('excel'),
+            Button::make('csv'),
+            Button::make('pdf'),
+            Button::make('print'),
+            Button::make('reset'),
+            Button::make('reload')
+                    ]);
     }
 
     /**
@@ -73,14 +79,19 @@ class RolesDataTable extends DataTable
      */
     public function getColumns(): array
     {
-         return [
+        return [
             Column::make('id'),
             Column::make('name'),
             Column::make('label'),
             Column::make('permissions'),
             Column::computed('action')
+                ->title('Actions')
                 ->exportable(false)
-                ->printable(false),
+                ->printable(false)
+                ->orderable(false)
+                ->searchable(false)
+                ->width(120)
+                ->addClass('text-center'),
         ];
     }
 

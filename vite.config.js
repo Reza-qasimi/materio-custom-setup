@@ -50,7 +50,8 @@ export default defineConfig({
         ...LibsCssFiles,
         ...FontsScssFiles,
         ...FontsJsFiles,
-        ...FontsCssFiles
+        ...FontsCssFiles,
+        'resources/assets/css/custom/roles.css'
       ],
       refresh: true
     }),

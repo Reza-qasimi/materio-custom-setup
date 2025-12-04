@@ -1,0 +1,45 @@
+/* DataTables */
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+@import 'datatables.net-bs5/css/dataTables.bootstrap5.min.css';
+@import 'datatables.net-buttons-bs5/css/buttons.bootstrap5.min.css';
+@import 'datatables.net-select-bs5/css/select.bootstrap5.css';
+
+/* DataTables spacing */
+.dataTables_wrapper {
+    margin-top: 1rem;
+}
+
+.dataTables_wrapper .dataTables_paginate {
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+}
+
+.dataTables_wrapper .dataTables_info {
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+}
+
+/* Action column spacing */
+.dataTables_wrapper table td {
+    vertical-align: middle;
+}
+
+/* Button container spacing */
+.dt-buttons {
+    margin-bottom: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.dt-buttons .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Ensure buttons are visible */
+.dt-button {
+    visibility: visible !important;
+    display: inline-block !important;
+}

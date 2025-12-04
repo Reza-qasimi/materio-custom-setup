@@ -2,81 +2,119 @@
 
 namespace App\Http\Controllers;
 
+use App\DataTables\UsersDataTable;
+use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use App\Models\Role;
-use Illuminate\Http\Request;
-use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\File;
 
 class UserController extends Controller
 {
-    public function index(Request $request)
+    public function index(UsersDataTable $dataTable)
     {
-        if($request->ajax()) {
-            $users = User::with('role')->select('users.*');
-            return DataTables::of($users)
-                ->addColumn('role', fn($user) => $user->role?->name)
-                ->addColumn('actions', function($user){
-                    return view('content.users.partials.actions', compact('user'));
-                })
-                ->rawColumns(['actions'])
-                ->make(true);
+        try {
+            return $dataTable->render('content.users.users-list');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred: ' . $e->getMessage()]);
         }
-        return view('content.users.index');
     }
 
     public function create()
     {
-        $roles = Role::all();
-        return view('users.create', compact('roles'));
+        try {
+            $roles = Role::all();
+            return view('content.users.create', compact('roles'));
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred: ' . $e->getMessage()]);
+        }
     }
 
-    public function store(Request $request)
+    public function store(StoreUserRequest $request)
     {
-        $request->validate([
-            'name'=>'required|string|max:255',
-            'email'=>'required|email|unique:users',
-            'password'=>'required|min:6|confirmed',
-            'role_id'=>'nullable|exists:roles,id',
-        ]);
+        try {
+            $profileImgPath = null;
 
-        User::create([
-            'name'=>$request->name,
-            'email'=>$request->email,
-            'password'=>$request->password,
-            'role_id'=>$request->role_id
-        ]);
+            if ($request->hasFile('profile_img')) {
+                $file = $request->file('profile_img');
+                $fileName = 'user_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $profileImgPath = 'images/profile/' . $fileName;
 
-        return redirect()->route('users.index')->with('success','User added');
+                $file->move(public_path('images/profile'), $fileName);
+            }
+
+            User::create([
+                'name'        => $request->name,
+                'email'       => $request->email,
+                'password'    => bcrypt($request->password),
+                'role_id'     => $request->role,
+                'profile_img' => $profileImgPath,
+            ]);
+
+            return redirect()->route('users')->with('success', 'User created successfully');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while creating the user.']);
+        }
     }
 
-    public function edit(User $user)
+    public function edit($id)
     {
-        $roles = Role::all();
-        return view('users.edit', compact('user','roles'));
+        try {
+            $user = User::findOrFail($id);
+            $roles = Role::all();
+            return view('content.users.edit', compact('user', 'roles'));
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while loading the user.']);
+        }
     }
 
-    public function update(Request $request, User $user)
+    public function update(UpdateUserRequest $request, $id)
     {
-        $request->validate([
-            'name'=>'required|string|max:255',
-            'email'=>'required|email|unique:users,email,'.$user->id,
-            'password'=>'nullable|min:6|confirmed',
-            'role_id'=>'nullable|exists:roles,id',
-        ]);
+        try {
+            $user = User::findOrFail($id);
 
-        $user->update([
-            'name'=>$request->name,
-            'email'=>$request->email,
-            'password'=>$request->password ?: $user->password,
-            'role_id'=>$request->role_id
-        ]);
+            $profileImgPath = $user->profile_img;
 
-        return redirect()->route('users.index')->with('success','User updated');
+            if ($request->hasFile('profile_img')) {
+                // Delete old file if exists
+                if ($user->profile_img && File::exists(public_path($user->profile_img))) {
+                    File::delete(public_path($user->profile_img));
+                }
+
+                $file = $request->file('profile_img');
+                $fileName = 'user_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $profileImgPath = 'images/profile/' . $fileName;
+
+                $file->move(public_path('images/profile'), $fileName);
+            }
+
+            $user->update([
+                'name'        => $request->name,
+                'email'       => $request->email,
+                'role_id'     => $request->role,
+                'profile_img' => $profileImgPath,
+            ]);
+
+            return redirect()->route('users')->with('success', 'User updated successfully');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'An error occurred while updating the user.']);
+        }
     }
 
-    public function destroy(User $user)
+    public function destroy($id)
     {
-        $user->delete();
-        return response()->json(['success'=>true]);
+        try {
+            $user = User::findOrFail($id);
+
+            if ($user->profile_img && file_exists(public_path($user->profile_img))) {
+                unlink(public_path($user->profile_img));
+            }
+
+            $user->delete();
+
+            return redirect()->route('users')->with('success', 'User deleted successfully!');
+        } catch (\Exception $e) {
+            return back()->with('error', 'An error occurred while deleting the user.');
+        }
     }
 }

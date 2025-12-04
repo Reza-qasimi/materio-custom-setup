@@ -1,6 +1,3 @@
-/**
- * Dashboard Analytics
- */
 
 'use strict';
 
